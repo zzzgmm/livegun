@@ -25,60 +25,6 @@ Android 上把「动态照片 / Live Photo」拆成一帧一帧 JPG 的小工具
 | iPhone Live Photo | iPhone 导出 | 同目录同名 `IMG_0001.HEIC` + `IMG_0001.MOV` |
 | 普通视频 | mp4 / mov / m4v / 3gp / mkv | 直接抽帧 |
 
-## 构建
-
-需要 JDK 17+、Android SDK（compileSdk 37 / buildTools 37.0.0）。
-
-```sh
-git clone https://github.com/zzzgmm/livegun.git
-cd livegun
-echo "sdk.dir=/path/to/android-sdk" > local.properties
-./gradlew :app:assembleRelease
-```
-
-产物在 `app/build/outputs/apk/release/app-release.apk`，用 debug key 签名，可以直接安装。
-
-## 实现要点
-
-这几个是实际踩出来的坑，记下来省得别人重踩。
-
-### 1. 解码不能走 ImageReader + Surface
-
-用 `MediaCodec` 解到 `ImageReader` 的 Surface 上取帧，在部分机型（实测小米 / 高通）拿到的像素是错位的花屏。改成 `codec.getOutputImage(index)` 拿解码器原生 YUV，按 plane 的 `rowStride` / `pixelStride` 自己转 RGB 才正常。
-
-```java
-Image img = codec.getOutputImage(outIdx);
-// 读 planes[0..2]，按 stride 取值，注意用相对读（buf.position + buf.get(byte[],..)）
-```
-
-绝对索引 `buf.get(int)` 越界会直接 SIGSEGV，不是抛异常。
-
-### 2. 有限范围（tv range）必须拉伸
-
-相机视频的 `color_range` 基本都是 `tv`，Y 只用到 16–235。直接当 0–255 用会导致对比度被压缩，画面发灰泛白：
-
-```java
-if (limited) {
-    Y = (Y - 16) * 255 / 219;
-    U = 128 + (U - 128) * 255 / 224;
-    V = 128 + (V - 128) * 255 / 224;
-}
-```
-
-同时色彩矩阵要按 `color-standard` 选 BT.601 / BT.709 / BT.2020，用错会偏色。
-
-### 3. 预览缩略图不要设透明度
-
-给未选中的缩略图设 `alpha = 0.82` 叠在浅色背景上，看起来就像图片本身泛白。选中状态用勾选标记区分就够了。
-
-### 4. 帧缓存放 filesDir 而不是 cacheDir
-
-`cacheDir` 在存储紧张时会被系统清理，用户返回主界面再点「继续查看」就空了。
-
-### 5. edge-to-edge 要手动补 insets
-
-`targetSdk 35+` 后 Android 15 强制 edge-to-edge，内容会钻到状态栏底下。需要在 Activity 里用 `setOnApplyWindowInsetsListener` 给根视图补 padding，见 `Ui.java`。
-
 ## 项目结构
 
 ```
