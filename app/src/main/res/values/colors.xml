@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#FF5B6CFF</color>
+    <color name="brand_dark">#FF4353E0</color>
+    <color name="brand_light">#FFEEF0FF</color>
+
+    <color name="bg">#FFF4F5F9</color>
+    <color name="card">#FFFFFFFF</color>
+    <color name="divider">#FFE8EAF0</color>
+
+    <color name="text_primary">#FF14161A</color>
+    <color name="text_secondary">#FF6B7280</color>
+    <color name="text_hint">#FF9CA3AF</color>
+
+    <color name="white_70">#B3FFFFFF</color>
+    <color name="white_40">#66FFFFFF</color>
+
+    <color name="ripple_light">#225B6CFF</color>
+    <color name="ripple_white">#33FFFFFF</color>
+
+    <color name="ic_launcher_background">#FF5B6CFF</color>
+</resources>
